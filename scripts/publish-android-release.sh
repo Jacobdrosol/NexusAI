@@ -25,4 +25,6 @@ docker run --rm --user "$(id -u):$(id -g)" \
   "$ANDROID_BUILD_IMAGE" sh ./gradlew :app:assembleRelease
 mkdir -p "$RELEASE_DIR"
 cp android/app/build/outputs/apk/release/app-release.apk "$RELEASE_DIR/nexusai.apk"
-printf '{"version_code":%s,"minimum_version_code":1,"release_url":"https://example.com/releases/nexusai.apk"}\n' "$VERSION_CODE" > "$MANIFEST"
+PREVIOUS_RELEASE_URL="$(sed -n 's/.*"release_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$MANIFEST" 2>/dev/null | tail -n 1)"
+RELEASE_URL="${NEXUSAI_MOBILE_ANDROID_RELEASE_URL:-${PREVIOUS_RELEASE_URL:-https://example.com/releases/nexusai.apk}}"
+printf '{"version_code":%s,"minimum_version_code":1,"release_url":"%s"}\n' "$VERSION_CODE" "$RELEASE_URL" > "$MANIFEST"
