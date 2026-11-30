@@ -9492,3 +9492,37 @@ def test_pipeline_status_reports_cancelled_when_prior_steps_completed():
             {"status": "cancelled"},
         ]
     ) == "cancelled"
+
+
+def test_chat_conversations_api_forwards_archived_filter(dashboard_client):
+    _login_admin(dashboard_client)
+    calls = []
+
+    class FakeCP:
+        def list_conversations(self, archived="active", project_id=None):
+            calls.append(archived)
+            return [{"id": "c-archived", "title": "Old chat", "archived_at": "2026-01-01T00:00:00Z"}]
+
+    with patch("dashboard.routes.chat.get_cp_client", return_value=FakeCP()):
+        resp = dashboard_client.get("/api/chat/conversations?archived=archived")
+
+    assert resp.status_code == 200
+    assert calls == ["archived"]
+    assert [row["id"] for row in resp.get_json()] == ["c-archived"]
+
+
+def test_chat_conversations_api_defaults_unknown_archived_filter_to_active(dashboard_client):
+    _login_admin(dashboard_client)
+    calls = []
+
+    class FakeCP:
+        def list_conversations(self, archived="active", project_id=None):
+            calls.append(archived)
+            return []
+
+    with patch("dashboard.routes.chat.get_cp_client", return_value=FakeCP()):
+        resp = dashboard_client.get("/api/chat/conversations?archived=everything")
+
+    assert resp.status_code == 200
+    assert calls == ["active"]
+

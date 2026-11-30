@@ -17,8 +17,8 @@ android {
         applicationId = "org.nexusai.mobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.2.5"
+        versionCode = 9
+        versionName = "0.3.1"
         buildConfigField("String", "BUILD_COMMIT", "\"$buildCommit\"")
     }
 

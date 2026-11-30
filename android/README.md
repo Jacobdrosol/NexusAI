@@ -4,18 +4,37 @@ This native Android client connects to a user-owned NexusAI dashboard deployment
 
 ## Current Scope
 
-- HTTPS instance onboarding.
-- Dashboard account sign-in through `/api/auth/login`.
-- Encrypted local storage for the instance URL and dashboard session cookie.
+- HTTPS instance onboarding and dashboard sign-in through `/api/auth/login`.
+- Encrypted local storage for the instance URL, session cookie, appearance and text size.
 - Session restoration when the app is reopened.
-- Instance-driven update checks through `/api/mobile/bootstrap`.
-- Project and unscoped conversation selection, new chat creation, message history, refresh, and normal text messages.
-- Native Markdown rendering for headings, lists, emphasis, inline code, links, block quotes, and fenced code, with distinct user and assistant message surfaces.
-- A compact chat menu for new chats, refresh, chat settings, app settings, and sign-out.
-- Per-message `...` actions. The current native action is Copy; server-side message mutations remain unavailable in the Android client.
-- App settings for the connected instance, persistent system/dark/light appearance, installed version/build, and advertised updates.
+- Instance-driven update checks through `/api/mobile/bootstrap`, with a manual Check in Settings,
+  and installation of the instance-published APK (no app store required).
+- Bottom navigation for Chats, Archived and Settings; chat list with search, All/Unscoped/Project/Bridged
+  scope, a project dropdown for Project, date grouping and archived chats.
+- New chat with title, unscoped/project/bridged scope, primary and bridge project selection, default
+  bot, memory and workspace tool access.
+- Streamed replies over `/api/chat/stream` with live status, stop control and Markdown rendering
+  (headings, lists, quotes, code blocks with copy, inline styles and links).
+- Message actions: copy, regenerate, switch response variant, delete exchange and attachment preview.
+- Attachments in the composer through the system picker, with per-file and total size limits.
+- Chat settings for bot routing, memory, tool access, rename, copy reference, archive and delete.
+- App settings for appearance (system/light/dark), text size, connected instance, version/build,
+  advertised updates and sign-out.
 
-File uploads, streamed tokens, work monitoring, notifications, and agentic controls are follow-up milestones. The first client intentionally sends only normal text messages and does not expose worker, repository, deployment, or automation controls.
+Voice input, PM assignment, DAG/recap/review/apply, message-to-vault, the context-vault picker
+and bridged multi-project chats are follow-up mobile milestones. They are not shown as disabled
+controls; see `DESIGN.md`.
+
+## Interface
+
+The mobile UI is a native Compose rework documented in `android/DESIGN.md` ("Molded Console").
+Fonts are bundled (Bitter, Karla, Space Mono) and design values live in
+`app/src/main/java/org/nexusai/mobile/ui/theme`. The palette is sampled from the existing
+dashboard; the shared light/dark tokens and their CSS mapping are in `docs/DESIGN_TOKENS.md`.
+
+Debug builds include a debug-only network security config that trusts a local self-signed
+certificate for emulator UI testing. The stub server and its private key are not in the
+repository. Release builds keep the platform trust store only.
 
 ## Updating Without Reinstalling
 

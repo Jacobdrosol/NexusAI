@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only. Trusts the self-signed certificate of the local HTTPS stub
+  used to exercise the Compose UI on an emulator. The stub and its private key
+  are kept outside the repository. Release builds keep the platform trust store
+  only and do not include this file.
+-->
+<network-security-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="@raw/stub_server_cert" />
+            <certificates src="system" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

@@ -37,12 +37,23 @@ class InstanceStore(val context: Context) {
         preferences.edit().clear().apply()
     }
 
+    /** Removes the stored session cookie but keeps the instance and appearance. */
+    fun clearSessionCookies() {
+        preferences.edit().remove(KEY_COOKIES).apply()
+    }
+
     fun themePreference(): AppTheme = runCatching {
         AppTheme.valueOf(preferences.getString(KEY_THEME, AppTheme.SYSTEM.name) ?: AppTheme.SYSTEM.name)
     }.getOrDefault(AppTheme.SYSTEM)
 
     fun saveThemePreference(theme: AppTheme) {
         preferences.edit().putString(KEY_THEME, theme.name).apply()
+    }
+
+    fun fontScale(): Float = preferences.getFloat(KEY_FONT_SCALE, 1f).coerceIn(0.85f, 1.3f)
+
+    fun saveFontScale(scale: Float) {
+        preferences.edit().putFloat(KEY_FONT_SCALE, scale.coerceIn(0.85f, 1.3f)).apply()
     }
 
     fun loadCookies(url: HttpUrl): List<Cookie> = preferences.getString(KEY_COOKIES, "").orEmpty()
@@ -58,6 +69,7 @@ class InstanceStore(val context: Context) {
         const val KEY_INSTANCE_URL = "instance_url"
         const val KEY_COOKIES = "session_cookies"
         const val KEY_THEME = "theme"
+        const val KEY_FONT_SCALE = "font_scale"
     }
 }
 

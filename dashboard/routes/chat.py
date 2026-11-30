@@ -2158,13 +2158,16 @@ def chat_page() -> str:
 @bp.get("/api/chat/conversations")
 @login_required
 def api_list_conversations():
-    """Return active conversations for native and browser clients."""
+    """Return conversations for native and browser clients."""
     cp = get_cp_client()
     project_id = str(request.args.get("project_id") or "").strip() or None
+    archived = str(request.args.get("archived") or "active").strip().lower()
+    if archived not in {"active", "archived", "all"}:
+        archived = "active"
     try:
-        conversations = cp.list_conversations(archived="active")
+        conversations = cp.list_conversations(archived=archived)
     except TypeError:
-        conversations = cp.list_conversations(archived="active")
+        conversations = cp.list_conversations()
     if conversations is None:
         return _cp_error_response(cp, "chat conversations unavailable")
     if project_id:

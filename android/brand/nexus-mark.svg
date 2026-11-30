@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="NexusAI">
+  <rect width="32" height="32" rx="7" fill="#2DD4BF"/>
+  <path fill="#04231F" d="M8 5h4.5L24 27h-4.5z"/>
+  <path fill="#04231F" d="M8 5h4.5v22H8z"/>
+  <path fill="#04231F" d="M19.5 5H24v22h-4.5z"/>
+</svg>
