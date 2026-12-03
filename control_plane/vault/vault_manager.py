@@ -13,6 +13,7 @@ import aiosqlite
 from control_plane.sqlite_helpers import open_sqlite
 from control_plane.vault.chunker import chunk_text
 from shared.exceptions import VaultItemNotFoundError
+from shared.embedding_client import embed_text
 from shared.models import VaultChunk, VaultItem
 
 _DEFAULT_DB_PATH = str(Path(__file__).parent.parent.parent / "data" / "nexusai.db")
@@ -76,14 +77,7 @@ class VaultManager:
             self._db_ready = True
 
     def _embed(self, text: str, dims: int = 64) -> List[float]:
-        vec = [0.0] * dims
-        for token in text.lower().split():
-            digest = hashlib.sha256(token.encode("utf-8")).digest()
-            idx = int.from_bytes(digest[:2], "big") % dims
-            sign = 1.0 if (digest[2] % 2 == 0) else -1.0
-            vec[idx] += sign
-        norm = math.sqrt(sum(v * v for v in vec)) or 1.0
-        return [v / norm for v in vec]
+        return embed_text(text)
 
     def _cosine(self, a: List[float], b: List[float]) -> float:
         if not a or not b:
