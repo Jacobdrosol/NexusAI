@@ -2370,6 +2370,7 @@ async def _resolve_context_items(
             conversation=conversation,
             query=body.content,
         )
+        logger.info("PROJECT_CTX items=%d conv=%s", len(project_chat_context), getattr(conversation, "id", None))
 
     workspace_context: List[str] = []
     if (body.use_workspace_tools or force_workspace_context) and filesystem_allowed and workspace_root:
@@ -5191,6 +5192,7 @@ async def post_message(conversation_id: str, request: Request, body: PostMessage
             force_workspace_context=force_workspace_context,
             item_limit=ns_item_limit,
         )
+        logger.info("RESOLVED_CTX items=%d conv=%s", len(resolved_context), conversation_id)
         context_sources = _context_source_labels(resolved_context, limit=ns_source_limit)
         if not context_sources and resolved_context:
             context_sources = ["context snippets (unlabeled)"]
@@ -6116,6 +6118,7 @@ async def stream_message(conversation_id: str, request: Request, body: PostMessa
                 force_workspace_context=force_workspace_context,
                 item_limit=item_limit,
             )
+            logger.info("RESOLVED_CTX_STREAM items=%d conv=%s", len(resolved_context), conversation_id)
             context_sources = _context_source_labels(resolved_context, limit=source_limit)
             if not context_sources and resolved_context:
                 context_sources = ["context snippets (unlabeled)"]
