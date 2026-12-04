@@ -1205,30 +1205,33 @@ def _messages_to_payload(
     sources = _context_source_labels(resolved_context, limit=12)
     web_context = [item for item in resolved_context if str(item or "").startswith("[web:")]
     private_context = [item for item in resolved_context if not str(item or "").startswith("[web:")]
-    context_prefix: List[dict] = []
+    context_blocks: List[str] = []
     if private_context:
-        context_prefix.append(
-            {"role": "system", "content": f"Context:\n{chr(10).join(private_context)}"}
-        )
+        context_blocks.append("Context:\n" + "\n".join(private_context))
     if web_context:
-        context_prefix.append(
-            {"role": "system", "content": f"Current web context:\n{chr(10).join(web_context)}"}
+        context_blocks.append("Current web context:\n" + "\n".join(web_context))
+        context_blocks.append(
+            "Current web-search results are included above for this turn. "
+            "You do have web access for this turn; do not claim you lack a live "
+            "connection. Use the results when relevant. For time-sensitive claims, "
+            "cite only URLs that appear in the supplied web context and do not "
+            "substitute a different site. If the context does not establish an "
+            "exact answer, say so."
         )
-        context_prefix.append(
-            {
-                "role": "system",
-                "content": (
-                    "Current web-search results are included above for this turn. "
-                    "You do have web access for this turn; do not claim you lack a live "
-                    "connection. Use the results when relevant. For time-sensitive claims, "
-                    "cite only URLs that appear in the supplied web context and do not "
-                    "substitute a different site. If the context does not establish an "
-                    "exact answer, say so."
-                ),
-            }
-        )
-    if context_prefix:
-        payload[0:0] = context_prefix
+    if context_blocks:
+        injected = "\n\n".join(context_blocks)
+        for _msg in reversed(payload):
+            if str(_msg.get("role") or "") == "user":
+                _content = _msg.get("content")
+                if isinstance(_content, str):
+                    _msg["content"] = injected + "\n\n" + _content
+                elif isinstance(_content, list):
+                    _content.insert(0, {"type": "text", "text": injected})
+                else:
+                    _msg["content"] = injected
+                break
+        else:
+            payload.insert(0, {"role": "user", "content": injected})
     resolved_memory_hits = list(memory_profile_hits or [])
     if resolved_memory_hits:
         memory_lines = []
