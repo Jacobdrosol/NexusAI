@@ -2274,7 +2274,6 @@ async def _resolve_project_chat_context_items(
     for project_id in project_ids:
         for namespace, tag in (
             (f"project:{project_id}:data", "project-data"),
-            (f"project:{project_id}:chat", "project-chat"),
         ):
             try:
                 rows = await vault_manager.search(
