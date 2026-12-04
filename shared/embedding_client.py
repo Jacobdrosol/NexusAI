@@ -24,7 +24,7 @@ from typing import Any, List, Optional
 _DEFAULT_HOST = os.environ.get("NEXUSAI_EMBEDDING_HOST", "http://172.18.0.1:11434")
 _DEFAULT_MODEL = os.environ.get("NEXUSAI_EMBEDDING_MODEL", "mxbai-embed-large")
 _HASH_DIMS = 64
-_TIMEOUT = 10.0
+_TIMEOUT = float(os.environ.get("NEXUSAI_EMBEDDING_TIMEOUT", "30"))
 
 
 def _hash_embed(text: str, dims: int = _HASH_DIMS) -> List[float]:
@@ -82,12 +82,21 @@ class EmbeddingClient:
         self._last_error = str(exc)
         self._cooldown_until = time.monotonic() + self._cooldown_seconds
 
+    def _retry_or_raise(self, fn):
+        last = None
+        for _ in range(2):
+            try:
+                return fn()
+            except Exception as exc:  # noqa: BLE001
+                last = exc
+        raise last
+
     def embed(self, text: str) -> List[float]:
         """Return a semantic embedding for text, falling back to hash."""
         if self._disabled or self._in_cooldown():
             return _hash_embed(text)
         try:
-            vec = self._embed_remote(text)
+            vec = self._retry_or_raise(lambda: self._embed_remote(text))
             if vec:
                 return vec
         except Exception as exc:
@@ -99,7 +108,7 @@ class EmbeddingClient:
         if self._disabled or self._in_cooldown() or not texts:
             return [_hash_embed(t) for t in texts]
         try:
-            vecs = self._embed_remote_batch(texts)
+            vecs = self._retry_or_raise(lambda: self._embed_remote_batch(texts))
             if vecs and len(vecs) == len(texts):
                 return vecs
         except Exception as exc:
