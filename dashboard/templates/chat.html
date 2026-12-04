@@ -2940,6 +2940,11 @@ function renderInlineMarkdown(text) {
   return html;
 }
 
+function highlightCitations(html) {
+  return String(html || '').replace(/\[S(\d+)\]/g,
+    '<span style="color:#0b6bcb;background:#e6f2ff;border-radius:3px;padding:0 2px;font-weight:600;">[S$1]</span>');
+}
+
 function renderMarkdown(text) {
   const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
   const out = [];
@@ -3077,7 +3082,7 @@ function renderMessageBody(bodyEl, content) {
   if (messageEl) {
     messageEl.dataset.content = rawContent;
   }
-  bodyEl.innerHTML = renderMarkdown(rawContent);
+  bodyEl.innerHTML = highlightCitations(renderMarkdown(rawContent));
 }
 
 function getMessageRawContent(bodyEl) {

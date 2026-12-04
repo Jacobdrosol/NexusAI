@@ -1098,12 +1098,7 @@ def _context_resolution_requested(body: PostMessageRequest) -> bool:
 
 
 def _repo_evidence_requested(body: PostMessageRequest) -> bool:
-    return bool(
-        body.context_items
-        or body.context_item_ids
-        or body.include_project_context
-        or body.use_workspace_tools
-    )
+    return bool(body.use_workspace_tools or body.inline_coding_enabled)
 
 
 def _context_source_labels(context_items: Optional[List[str]], *, limit: int = 12) -> List[str]:
@@ -2275,9 +2270,7 @@ async def _resolve_project_chat_context_items(
     focused_query = build_focus_query(query, max_terms=12) or str(query or "").strip()[:800]
     if not focused_query:
         return []
-    resolved: List[str] = []
-    seen_items: set[str] = set()
-    used_chars = 0
+    candidates: List[tuple[float, str, str, str]] = []
     for project_id in project_ids:
         for namespace, tag in (
             (f"project:{project_id}:data", "project-data"),
@@ -2288,16 +2281,14 @@ async def _resolve_project_chat_context_items(
                     query=focused_query,
                     namespace=namespace,
                     project_id=project_id,
-                    limit=8,
+                    limit=12,
                 )
             except Exception:
                 logger.exception("Automatic project context search failed for project %s namespace %s", project_id, namespace)
                 continue
             for row in rows:
-                if float(row.get("score") or 0.0) <= 0.05:
-                    continue
-                item_id = str(row.get("item_id") or "").strip()
-                if not item_id or item_id in seen_items:
+                score = float(row.get("score") or 0.0)
+                if score <= 0.05:
                     continue
                 metadata = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
                 if tag == "project-chat" and str(metadata.get("conversation_id") or "").strip() == conversation.id:
@@ -2305,19 +2296,32 @@ async def _resolve_project_chat_context_items(
                 content = str(row.get("content") or "").strip()
                 if not content:
                     continue
-                seen_items.add(item_id)
                 source_id = str(metadata.get("conversation_id") or "").strip()
                 title = str(row.get("title") or tag).strip() or tag
                 label = f"[{tag}:{project_id}] {title}"
                 if tag == "project-chat" and source_id:
                     label += f" (conversation:{source_id})"
-                item = f"{label}\n{content[:1800]}"
-                if used_chars + len(item) > 8_000:
-                    return resolved
-                resolved.append(item)
-                used_chars += len(item)
-                if len(resolved) >= 8:
-                    return resolved
+                candidates.append((score, label, title, content))
+    if not candidates:
+        return []
+    top_score = max(c[0] for c in candidates)
+    floor = max(0.35, top_score * 0.82)
+    best: dict[str, tuple[float, str, str, str]] = {}
+    for cand in candidates:
+        if cand[0] < floor:
+            continue
+        key = cand[2].strip().lower()
+        if key not in best or cand[0] > best[key][0]:
+            best[key] = cand
+    ordered = sorted(best.values(), key=lambda c: c[0], reverse=True)[:4]
+    resolved: List[str] = []
+    used_chars = 0
+    for idx, (_score, _label, title, content) in enumerate(ordered, 1):
+        item = f"[S{idx}] {title}\n{content[:2000]}"
+        if used_chars + len(item) > 8_000:
+            break
+        resolved.append(item)
+        used_chars += len(item)
     return resolved
 
 
