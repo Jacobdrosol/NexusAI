@@ -2279,41 +2279,45 @@ async def _resolve_project_chat_context_items(
     seen_items: set[str] = set()
     used_chars = 0
     for project_id in project_ids:
-        try:
-            rows = await vault_manager.search(
-                query=focused_query,
-                namespace=f"project:{project_id}:chat",
-                project_id=project_id,
-                limit=8,
-            )
-        except Exception:
-            logger.exception("Automatic project chat context search failed for project %s", project_id)
-            continue
-        for row in rows:
-            if float(row.get("score") or 0.0) <= 0.05:
+        for namespace, tag in (
+            (f"project:{project_id}:data", "project-data"),
+            (f"project:{project_id}:chat", "project-chat"),
+        ):
+            try:
+                rows = await vault_manager.search(
+                    query=focused_query,
+                    namespace=namespace,
+                    project_id=project_id,
+                    limit=8,
+                )
+            except Exception:
+                logger.exception("Automatic project context search failed for project %s namespace %s", project_id, namespace)
                 continue
-            item_id = str(row.get("item_id") or "").strip()
-            if not item_id or item_id in seen_items:
-                continue
-            metadata = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
-            if str(metadata.get("conversation_id") or "").strip() == conversation.id:
-                continue
-            content = str(row.get("content") or "").strip()
-            if not content:
-                continue
-            seen_items.add(item_id)
-            source_id = str(metadata.get("conversation_id") or "").strip()
-            title = str(row.get("title") or "project chat").strip() or "project chat"
-            label = f"[project-chat:{project_id}] {title}"
-            if source_id:
-                label += f" (conversation:{source_id})"
-            item = f"{label}\n{content[:1800]}"
-            if used_chars + len(item) > 8_000:
-                return resolved
-            resolved.append(item)
-            used_chars += len(item)
-            if len(resolved) >= 8:
-                return resolved
+            for row in rows:
+                if float(row.get("score") or 0.0) <= 0.05:
+                    continue
+                item_id = str(row.get("item_id") or "").strip()
+                if not item_id or item_id in seen_items:
+                    continue
+                metadata = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
+                if tag == "project-chat" and str(metadata.get("conversation_id") or "").strip() == conversation.id:
+                    continue
+                content = str(row.get("content") or "").strip()
+                if not content:
+                    continue
+                seen_items.add(item_id)
+                source_id = str(metadata.get("conversation_id") or "").strip()
+                title = str(row.get("title") or tag).strip() or tag
+                label = f"[{tag}:{project_id}] {title}"
+                if tag == "project-chat" and source_id:
+                    label += f" (conversation:{source_id})"
+                item = f"{label}\n{content[:1800]}"
+                if used_chars + len(item) > 8_000:
+                    return resolved
+                resolved.append(item)
+                used_chars += len(item)
+                if len(resolved) >= 8:
+                    return resolved
     return resolved
 
 
