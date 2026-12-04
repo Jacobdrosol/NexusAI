@@ -61,7 +61,7 @@ class EmbeddingClient:
         # Circuit breaker: after a failed connection, stop trying for a while
         # so callers don't block on a long timeout every time.
         self._cooldown_until: float = 0.0
-        self._cooldown_seconds = 60.0
+        self._cooldown_seconds = 0.0
 
     @property
     def model(self) -> str:
