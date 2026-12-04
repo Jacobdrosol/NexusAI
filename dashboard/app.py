@@ -110,6 +110,27 @@ def create_app() -> Flask:
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["WTF_CSRF_ENABLED"] = True
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=60)
+
+    @app.context_processor
+    def _inject_provider_labels():
+        """Expose operator-configurable provider display names to templates.
+
+        Set NEXUSAI_PROVIDER_LABELS to a JSON object, e.g.
+        {"openai": "Gecko X3"} to relabel a provider without changing dispatch.
+        """
+        import json as _json
+
+        raw = (os.environ.get("NEXUSAI_PROVIDER_LABELS") or "").strip()
+        labels = {}
+        if raw:
+            try:
+                parsed = _json.loads(raw)
+                if isinstance(parsed, dict):
+                    labels = {str(k).strip().lower(): str(v) for k, v in parsed.items()}
+            except Exception:
+                labels = {}
+        return {"provider_labels": labels}
+
     slow_request_threshold = float(os.environ.get("DASHBOARD_SLOW_REQUEST_SECONDS", "1.5"))
 
     # Initialise extensions

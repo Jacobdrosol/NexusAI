@@ -594,6 +594,7 @@
         {% set bot_id = bot_meta.get('id') or m.bot_id %}
         {% set bot_label = bot_meta.get('name') or bot_display_labels.get(bot_id, bot_id) %}
         {% set provider_label = model_meta.get('provider') or m.provider %}
+        {% if provider_label %}{% set provider_label = provider_labels.get(provider_label|lower, provider_label) %}{% endif %}
         {% set model_id = model_meta.get('id') or m.model %}
         {% set model_catalog_label = model_display_labels.get(model_id) %}
         {% set model_label = model_catalog_label or model_meta.get('model') or m.model %}
@@ -1908,6 +1909,12 @@ function renderMessageIndicators(meta) {
   return '';
 }
 
+const PROVIDER_LABELS = {{ (provider_labels or {})|tojson }};
+function providerDisplayLabel(p) {
+  const key = String(p || '').trim().toLowerCase();
+  return PROVIDER_LABELS[key] || p;
+}
+
 function renderMessageProvenanceHtml(message) {
   const role = String(message?.role || '').trim();
   if (role !== 'assistant') return '';
@@ -1917,6 +1924,7 @@ function renderMessageProvenanceHtml(message) {
   const botId = String(bot.id || message?.bot_id || '').trim();
   const botLabel = String(bot.name || botDisplayLabels[botId] || botId).trim();
   let provider = String(model.provider || message?.provider || '').trim();
+  provider = providerDisplayLabel(provider);
   const modelId = String(model.id || message?.model || '').trim();
   let modelName = String(modelDisplayLabels[modelId] || model.model || message?.model || '').trim();
   if (modelDisplayLabels[modelId]) provider = '';
