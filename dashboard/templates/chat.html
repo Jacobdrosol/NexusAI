@@ -2943,9 +2943,9 @@ function renderInlineMarkdown(text) {
 function highlightCitations(html) {
   var out = String(html || '');
   out = out.replace(/(project-data:[^\n<]*?\.(?:txt|docx|pdf|xlsx|vsdx|msg))/g,
-    '<span style="color:#0b6bcb;background:#e6f2ff;border-radius:3px;padding:0 2px;font-weight:600;">$1</span>');
+    '<span style="color:#6cb6ff;">$1</span>');
   out = out.replace(/(^|>)(\s*)(text\/[^\n<]*?\.(?:txt|docx|pdf|xlsx|vsdx|msg))/g,
-    '$1$2<span style="color:#0b6bcb;background:#e6f2ff;border-radius:3px;padding:0 2px;font-weight:600;">$3</span>');
+    '$1$2<span style="color:#6cb6ff;">$3</span>');
   return out;
 }
 
