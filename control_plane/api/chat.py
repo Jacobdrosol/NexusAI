@@ -1106,18 +1106,21 @@ def _context_source_labels(context_items: Optional[List[str]], *, limit: int = 1
     seen: set[str] = set()
     for entry in context_items or []:
         line = str(entry or "").splitlines()[0].strip()
-        if not line.startswith("["):
+        if not line:
             continue
-        close = line.find("]")
-        if close <= 1:
-            continue
-        marker = line[1:close].strip()
-        detail = line[close + 1 :].strip()
-        if not marker:
-            continue
-        cleaned_detail = _SOURCE_SCORE_SUFFIX_RE.sub("", detail).strip()
-        label = f"{marker} {cleaned_detail}".strip()
-        if label in seen:
+        if line.startswith("["):
+            close = line.find("]")
+            if close <= 1:
+                continue
+            marker = line[1:close].strip()
+            detail = line[close + 1:].strip()
+            if not marker:
+                continue
+            cleaned_detail = _SOURCE_SCORE_SUFFIX_RE.sub("", detail).strip()
+            label = f"{marker} {cleaned_detail}".strip()
+        else:
+            label = _SOURCE_SCORE_SUFFIX_RE.sub("", line).strip()
+        if not label or label in seen:
             continue
         seen.add(label)
         labels.append(label)
@@ -1440,6 +1443,8 @@ def _repo_context_unavailable_message() -> str:
 
 def _apply_repo_evidence_envelope(output: str, *, require_repo_evidence: bool, context_sources: List[str]) -> str:
     if not require_repo_evidence:
+        if context_sources:
+            return "\n".join(str(source) for source in context_sources[:6]) + "\n\n" + output
         return output
     if not context_sources:
         return _repo_context_unavailable_message()
@@ -2300,7 +2305,7 @@ async def _resolve_project_chat_context_items(
                     continue
                 source_id = str(metadata.get("conversation_id") or "").strip()
                 title = str(row.get("title") or tag).strip() or tag
-                label = f"[{tag}:{project_id}] {title}"
+                label = f"{tag}:{project_id} {title}"
                 if tag == "project-chat" and source_id:
                     label += f" (conversation:{source_id})"
                 candidates.append((score, label, title, content))
@@ -2318,8 +2323,8 @@ async def _resolve_project_chat_context_items(
     ordered = sorted(best.values(), key=lambda c: c[0], reverse=True)[:4]
     resolved: List[str] = []
     used_chars = 0
-    for idx, (_score, _label, title, content) in enumerate(ordered, 1):
-        item = f"[S{idx}] {title}\n{content[:2000]}"
+    for _idx, (_score, label, _title, content) in enumerate(ordered, 1):
+        item = f"{label}\n{content[:2000]}"
         if used_chars + len(item) > 8_000:
             break
         resolved.append(item)
